@@ -20,11 +20,12 @@ object ChineseConverter {
 
     fun convert(input: String): String {
         var value = SymbolCodec.decode(input).replace(Regex("[\\t\\p{Zs}]+"), "")
+        // 保留「百分之」关键字，并优先替换明确的左右括号。
+        value = value.replace(Regex("(?!百分之)[$digits]+(?:点[零〇一二两三四五六七八九]+)?")) { number(it.value) }
+        for ((keyword, replacement) in dictionary) value = value.replace(keyword, replacement)
         value = value.replace(Regex("括号([^括号]+)括号")) { "(${it.groupValues[1]})" }
-        value = value.replace(Regex("[$digits]+(?:点[零〇一二两三四五六七八九]+)?")) { number(it.value) }
         value = value.replace(Regex("百分之($scalar)")) { "${it.groupValues[1]}%" }
         value = value.replace(Regex("($scalar)分之($scalar)")) { "${it.groupValues[2]}/${it.groupValues[1]}" }
-        for ((keyword, replacement) in dictionary) value = value.replace(keyword, replacement)
         value = value.replace(Regex("($atom)(?:的)?($scalar)次方")) { "${it.groupValues[1]}^${it.groupValues[2]}" }
         value = value.replace(Regex("的?平方"), "²").replace(Regex("的?立方"), "³")
         value = value.replace(Regex("($atom)的?绝对值")) { "abs(${it.groupValues[1]})" }
