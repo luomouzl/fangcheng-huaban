@@ -9,15 +9,20 @@ import com.funcgraph.app.math.Classification
 import com.funcgraph.app.math.Classifier
 import com.funcgraph.app.math.Compiler
 import com.funcgraph.app.math.FormulaException
+import com.funcgraph.app.math.Parameters
+import com.funcgraph.app.math.Pretty
 import com.funcgraph.app.math.PlotKind
 import com.funcgraph.app.math.SymbolCodec
 import com.funcgraph.app.plot2d.Graph2D
+import com.funcgraph.app.plot2d.KeyPoints
 import com.funcgraph.app.plot2d.PlotFormula
 import com.funcgraph.app.plot2d.Sampler2D
 import com.funcgraph.app.plot2d.Viewport
 import com.funcgraph.app.plot3d.Camera3D
 import com.funcgraph.app.plot3d.GraphMesh
 import com.funcgraph.app.plot3d.MeshBuilder
+import com.funcgraph.app.ui.components.PadKey
+import com.funcgraph.app.ui.components.applyPadKey
 import com.funcgraph.app.ui.components.decodeFormulaField
 import com.funcgraph.app.ui.components.insertFormulaText
 import kotlinx.coroutines.CancellationException
@@ -58,6 +63,11 @@ class GraphViewModel : ViewModel() {
     private val mutableCanvas = MutableStateFlow(GraphCanvasState())
     private val mutableCamera = MutableStateFlow(Camera3D())
     private val mutableAutoRotate = MutableStateFlow(false)
+    private val mutableParams = MutableStateFlow<Map<String, Float>>(emptyMap())
+    /** 参数滑块当前值，比如 k=1.5、b=-2。 */
+    val params = mutableParams.asStateFlow()
+    /** 采样时实际使用的（已代入参数的）公式；拖滑块时只换这里，避免旧采样结果覆盖新参数。 */
+    @Volatile private var liveFormulas: List<PlotFormula>? = null
     val draft = mutableDraft.asStateFlow()
     val canvas = mutableCanvas.asStateFlow()
     val camera = mutableCamera.asStateFlow()
@@ -74,7 +84,10 @@ class GraphViewModel : ViewModel() {
         val previous = mutableDraft.value
         mutableDraft.value = if (previous.field.text == decoded.text) previous.copy(field = decoded) else {
             try {
-                GraphDraft(decoded, Classifier.classify(decoded.text))
+                val classification = Classifier.classify(decoded.text)
+                val missing = classification.parameters.filter { it !in mutableParams.value }
+                if (missing.isNotEmpty()) mutableParams.update { it + missing.associateWith { 1f } }
+                GraphDraft(decoded, classification)
             } catch (error: FormulaException) {
                 GraphDraft(decoded, error = error.message)
             }
@@ -88,6 +101,9 @@ class GraphViewModel : ViewModel() {
 
     fun insert(symbol: String) = edit(insertFormulaText(mutableDraft.value.field, symbol))
 
+    /** 数学键盘按键（生成键由界面处理）。 */
+    fun applyKey(key: PadKey) = edit(applyPadKey(mutableDraft.value.field, key))
+
     fun generate(lowPerformance: Boolean) {
         val draft = mutableDraft.value
         val classification = draft.classification ?: return
@@ -95,6 +111,8 @@ class GraphViewModel : ViewModel() {
         generationJob?.cancel()
         stopSampling()
         val source = draft.field.text
+        // 同一个公式重新生成（例如 3D 拖完参数）时保留当前视角
+        val sameFormula = mutableCanvas.value.displayed?.source == source
         val size = sampling
         val initialView = Viewport(aspect = size.aspect)
         val id = ++nextGeneration
@@ -109,7 +127,10 @@ class GraphViewModel : ViewModel() {
                             it.value.kind == PlotKind.SURFACE_3D || it.value.kind == PlotKind.IMPLICIT_3D
                         }.take(3).sortedBy { it.index }.map { it.value }
                     } else plottable
-                    val formulas = ordered.map { PlotFormula(it.source, it.kind, Compiler.compile(it.ast)) }
+                    val values = parameterValues()
+                    val formulas = ordered.map {
+                        PlotFormula(Pretty.formula(it.source), it.kind, Compiler.compile(it.ast.substitute(values)), it.ast)
+                    }
                     if (classification.is3D) {
                         val mesh = MeshBuilder.build(formulas, lowPerformance, { context.ensureActive() }) { percent ->
                             context.ensureActive()
@@ -125,8 +146,9 @@ class GraphViewModel : ViewModel() {
                     }
                 }
                 val view = initialView.copy(aspect = sampling.aspect)
-                mutableCamera.value = Camera3D()
+                if (!sameFormula) mutableCamera.value = Camera3D()
                 mutableCanvas.value = GraphCanvasState(displayed, viewport = view)
+                liveFormulas = (displayed as? DisplayedGraph.TwoD)?.graph?.formulas
                 if (sampling != size) requestSampling()
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -155,6 +177,28 @@ class GraphViewModel : ViewModel() {
         mutableCanvas.update { it.copy(viewport = Viewport(aspect = sampling.aspect)) }
         requestSampling()
     }
+
+    /** 拖动参数滑块：2D 图很便宜，实时重画；3D 等松手后再重新生成。 */
+    fun setParam(name: String, value: Float) {
+        mutableParams.update { it + (name to value) }
+        val displayed = mutableCanvas.value.displayed as? DisplayedGraph.TwoD ?: return
+        if (mutableCanvas.value.generation != null) return
+        val values = parameterValues()
+        val formulas = displayed.graph.formulas.map { formula ->
+            val ast = formula.ast ?: return@map formula
+            formula.copy(evaluate = Compiler.compile(ast.substitute(values)))
+        }
+        liveFormulas = formulas
+        requestSampling()
+    }
+
+    fun paramFinished(lowPerformance: Boolean) {
+        val displayed = mutableCanvas.value.displayed as? DisplayedGraph.ThreeD ?: return
+        if (displayed.source == mutableDraft.value.field.text) generate(lowPerformance)
+    }
+
+    private fun parameterValues(): Map<Int, Double> =
+        mutableParams.value.mapKeys { Parameters.index(it.key) }.mapValues { it.value.toDouble() }
 
     fun setCamera(camera: Camera3D) { mutableCamera.value = camera }
     fun setAutoRotate(enabled: Boolean) { mutableAutoRotate.value = enabled }
@@ -188,7 +232,7 @@ class GraphViewModel : ViewModel() {
                 val result = try {
                     withContext(Dispatchers.Default) {
                         val context = coroutineContext
-                        sample(graph.graph.formulas, current.viewport, size) { context.ensureActive() }
+                        sample(liveFormulas ?: graph.graph.formulas, current.viewport, size) { context.ensureActive() }
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -210,6 +254,7 @@ class GraphViewModel : ViewModel() {
             require(segmentCount <= 240_000)
             curve
         }
-        return Graph2D(formulas, curves)
+        val keyPoints = KeyPoints.find(formulas, viewport, check)
+        return Graph2D(formulas, curves, keyPoints)
     }
 }

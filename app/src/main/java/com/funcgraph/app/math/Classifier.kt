@@ -5,6 +5,10 @@ enum class PlotKind { FUNCTION_2D, VERTICAL_2D, IMPLICIT_2D, SURFACE_3D, IMPLICI
 data class ClassifiedFormula(val source: String, val kind: PlotKind, val ast: Ast)
 
 data class Classification(val formulas: List<ClassifiedFormula>) {
+    /** 公式里用到的参数名（按 a b c k m n h 顺序）。 */
+    val parameters: List<String> = formulas
+        .flatMap { formula -> formula.ast.variables().filter { Parameters.isParameter(it) } }
+        .distinct().sorted().map { Parameters.name(it) }
     val is3D = formulas.any { it.kind == PlotKind.SURFACE_3D || it.kind == PlotKind.IMPLICIT_3D }
     val canPlot = formulas.any { it.kind != PlotKind.CALCULATION }
 }
@@ -29,14 +33,15 @@ object Classifier {
 
     private fun classifyOne(source: String): ClassifiedFormula {
         val ast = Parser.parse(source)
-        val vars = ast.variables()
+        // 参数（a、b、k…）不算坐标变量，只决定曲线形状
+        val vars = ast.variables().filterNot { Parameters.isParameter(it) }.toSet()
         fun result(kind: PlotKind, node: Ast = ast) = ClassifiedFormula(source, kind, node)
         if (vars.isEmpty()) return result(PlotKind.CALCULATION)
-        if (vars.any { it > 2 }) throw FormulaException(0, "作图目前支持 x、y、z 三个变量哦")
+        if (vars.any { it > 2 }) throw FormulaException(0, "作图支持 x、y、z 三个变量，参数可以用 a b c k m n h 哦")
         if (ast is Ast.Binary && ast.operator == "=") {
             for ((variable, other) in listOf(ast.left to ast.right, ast.right to ast.left)) {
-                if (variable is Ast.Variable) {
-                    val otherVars = other.variables()
+                if (variable is Ast.Variable && !Parameters.isParameter(variable.index)) {
+                    val otherVars = other.variables().filterNot { Parameters.isParameter(it) }.toSet()
                     when {
                         variable.index == 2 && 2 !in otherVars -> return result(PlotKind.SURFACE_3D, other)
                         variable.index == 1 && otherVars.all { it == 0 } -> return result(PlotKind.FUNCTION_2D, other)

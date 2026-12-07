@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.Icon
@@ -43,6 +44,7 @@ import com.funcgraph.app.math.AngleMode
 import com.funcgraph.app.math.Parser
 import com.funcgraph.app.ui.components.GradientCard
 import com.funcgraph.app.ui.components.MathKeyboard
+import com.funcgraph.app.ui.components.NoSoftKeyboard
 import com.funcgraph.app.ui.components.PageTitle
 import com.funcgraph.app.ui.components.PillButton
 import com.funcgraph.app.ui.components.rememberFormulaCopy
@@ -86,16 +88,22 @@ fun CalcScreen(
         item("display") {
             GradientCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    OutlinedTextField(
-                        value = state.input, onValueChange = model::edit, modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.calc_expression)) }, singleLine = true,
-                        shape = InputShape, textStyle = MaterialTheme.typography.titleMedium.merge(FormulaStyle)
-                    )
+                    // 计算器有自己的按键，点算式框只移动光标，不弹系统键盘
+                    NoSoftKeyboard(disable = true) {
+                        OutlinedTextField(
+                            value = state.input, onValueChange = model::edit, modifier = Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(R.string.calc_expression)) }, singleLine = true,
+                            shape = InputShape, textStyle = MaterialTheme.typography.titleMedium.merge(FormulaStyle)
+                        )
+                    }
                     val result = preview.result
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        AutoFitResult(result ?: "—", expanded, Modifier.weight(1f).then(
+                        AutoFitResult(result ?: "0", expanded, result == null, Modifier.weight(1f).then(
                             if (result == null) Modifier else Modifier.clickable { copy(result) }
                         ))
+                        IconButton(onClick = { model.key("⌫") }, enabled = source.isNotEmpty()) {
+                            Icon(Icons.AutoMirrored.Filled.Backspace, stringResource(R.string.key_delete))
+                        }
                         IconButton(onClick = { if (result != null) copy(result) }, enabled = result != null) {
                             Icon(Icons.Filled.ContentCopy, stringResource(R.string.copy_result))
                         }
@@ -114,7 +122,7 @@ fun CalcScreen(
                     if (expanded) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             MathKeyboard(false, settings.angleMode, settings.lowPerformance, pressed, Modifier.weight(1f))
-                            MathKeyboard(true, settings.angleMode, settings.lowPerformance, pressed, Modifier.weight(1f))
+                            MathKeyboard(true, settings.angleMode, settings.lowPerformance, pressed, Modifier.weight(1f), paired = true)
                         }
                     } else {
                         PillButton(stringResource(if (scientific) R.string.calc_basic else R.string.calc_scientific), {
@@ -147,7 +155,7 @@ fun CalcScreen(
 }
 
 @Composable
-private fun AutoFitResult(value: String, expanded: Boolean, modifier: Modifier) {
+private fun AutoFitResult(value: String, expanded: Boolean, placeholder: Boolean, modifier: Modifier) {
     val size = if (expanded) 56f else 44f
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.headlineSmall.merge(FormulaStyle)
@@ -157,7 +165,8 @@ private fun AutoFitResult(value: String, expanded: Boolean, modifier: Modifier) 
         val ratio = (with(LocalDensity.current) { maxWidth.toPx() } / measured.coerceAtLeast(1)).coerceIn(0.3f, 1f)
         Text(
             value, style = style.copy(fontSize = (size * ratio).sp, lineHeight = (size * 1.16f * ratio).sp),
-            maxLines = 1, softWrap = false
+            maxLines = 1, softWrap = false,
+            color = if (placeholder) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f) else MaterialTheme.colorScheme.onSurface
         )
     }
 }

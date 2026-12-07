@@ -1,5 +1,6 @@
 package com.funcgraph.app.plot2d
 
+import com.funcgraph.app.math.Ast
 import com.funcgraph.app.math.CompiledFormula
 import com.funcgraph.app.math.PlotKind
 import kotlin.math.abs
@@ -22,9 +23,10 @@ data class Viewport(val centerX: Double = 0.0, val centerY: Double = 0.0, val wi
     }
 }
 
-data class PlotFormula(val label: String, val kind: PlotKind, val evaluate: CompiledFormula)
+/** ast 保留未代入参数的语法树，拖动参数滑块时用它重新编译。 */
+data class PlotFormula(val label: String, val kind: PlotKind, val evaluate: CompiledFormula, val ast: Ast? = null)
 data class Curve2D(val formula: PlotFormula, val segments: List<Segment2D>)
-data class Graph2D(val formulas: List<PlotFormula>, val curves: List<Curve2D>)
+data class Graph2D(val formulas: List<PlotFormula>, val curves: List<Curve2D>, val keyPoints: List<KeyPoint> = emptyList())
 
 object Sampler2D {
     fun sample(

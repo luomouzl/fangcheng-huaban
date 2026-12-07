@@ -12,13 +12,13 @@
     <string name="examples">示例库</string>
     <string name="close">关闭</string>
     <string name="formula">公式</string>
-    <string name="graph_placeholder">试试 x²−2x+1 或 x²+y²+z²=9</string>
+    <string name="graph_placeholder">试试 y=x²−2x−3，或 y=kx+b 拖动滑块</string>
     <string name="generate">生成</string>
     <string name="copy_formula">复制公式</string>
     <string name="clear">清空</string>
-    <string name="label_2d_function">📈 2D 函数</string>
-    <string name="label_2d_curve">⭕ 2D 曲线</string>
-    <string name="label_3d">🧊 3D 曲面</string>
+    <string name="label_2d_function">2D 函数</string>
+    <string name="label_2d_curve">2D 曲线</string>
+    <string name="label_3d">3D 立体</string>
     <string name="only_calculation">这是个算式，去计算器算吧</string>
     <string name="go_calculate">去计算器</string>
     <string name="dirty_graph">公式已修改，点生成更新</string>
@@ -36,7 +36,11 @@
     <string name="auto_rotate">自动旋转</string>
     <string name="more_curves">另有 %1$d 条曲线</string>
     <string name="help_title">帮助说明</string>
-    <string name="graph_help">支持多行公式，也可以用分号分隔。拖动平移或旋转，双指缩放，双击复位。长按 2D 曲线可查看坐标。作图使用弧度制。</string>
+    <string name="graph_help">• 多个式子用分号 ; 或换行隔开，会画在同一张图里。
+• 公式里用 a、b、c、k、m、n、h 当参数，会自动出现滑块，拖动就能看到图像怎么变。
+• 生成后自动标出零点、最高/最低点、与 y 轴交点和交点，点一下圆点看坐标；长按曲线可查看任意一点。
+• 单指拖动平移（3D 是旋转），双指缩放，双击复位。作图使用弧度制。
+• 键盘右上角「ABC」可以切换成手机自带键盘。</string>
     <string name="example_linear">一次函数</string>
     <string name="example_quadratic">二次函数</string>
     <string name="example_trig">三角函数</string>
@@ -91,8 +95,26 @@
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
     <string name="about">关于</string>
-    <string name="about_app">方程画板 · 1.0.0</string>
+    <string name="about_app">方程画板 · 1.1.0</string>
     <string name="about_description">为中学生设计的方程可视化工具。公式解析、计算与绘图均在设备上完成。</string>
+    <string name="kp_root">零点</string>
+    <string name="kp_max">最高点</string>
+    <string name="kp_min">最低点</string>
+    <string name="kp_y">与 y 轴交点</string>
+    <string name="kp_cross">交点</string>
+    <string name="key_points">关键点</string>
+    <string name="key_points_empty">当前视野内没有找到关键点，试试缩放或平移。</string>
+    <string name="key_points_hint">点圆点或下面的标签查看坐标</string>
+    <string name="params_title">参数滑块</string>
+    <string name="params_3d_hint">3D 图松手后重新生成</string>
+    <string name="keypad_basic">123</string>
+    <string name="keypad_functions">函数</string>
+    <string name="keypad_system">ABC</string>
+    <string name="keypad_hide">收起键盘</string>
+    <string name="keypad_left">光标左移</string>
+    <string name="keypad_right">光标右移</string>
+    <string name="keypad_done">完成</string>
+    <string name="graph_examples_hint">点一个示例填进输入框，再点生成</string>
     <string-array name="keyword_hints">
         <item>平方</item>
         <item>立方</item>

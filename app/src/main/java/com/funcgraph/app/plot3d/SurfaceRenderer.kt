@@ -239,12 +239,18 @@ internal class SurfaceRenderer(private val reportError: (Boolean) -> Unit) : GLS
             varying mediump vec3 vColor;
             uniform float uFlat;
             void main() {
-                float light = 1.0;
-                if (uFlat < 0.5) {
-                    vec3 direction = normalize(vec3(0.35, 0.8, 0.45));
-                    light = 0.48 + 0.52 * abs(dot(normalize(vNormal), direction));
+                if (uFlat > 0.5) {
+                    gl_FragColor = vec4(vColor, 1.0);
+                    return;
                 }
-                gl_FragColor = vec4(vColor * light, 1.0);
+                // 糖果质感：环境光打底不发灰 + 柔和漫反射 + 一点高光
+                vec3 n = normalize(vNormal);
+                vec3 l = normalize(vec3(0.35, 0.8, 0.45));
+                float diffuse = abs(dot(n, l));
+                vec3 h = normalize(l + vec3(0.0, 0.0, 1.0));
+                float specular = pow(abs(dot(n, h)), 28.0) * 0.32;
+                vec3 color = vColor * (0.64 + 0.40 * diffuse) + vec3(specular);
+                gl_FragColor = vec4(min(color, vec3(1.0)), 1.0);
             }
         """.trimIndent()
     }

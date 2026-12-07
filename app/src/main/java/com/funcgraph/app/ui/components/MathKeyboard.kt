@@ -37,7 +37,7 @@ import com.funcgraph.app.ui.theme.ButtonShape
 import com.funcgraph.app.ui.theme.FormulaStyle
 
 private val basicKeys = listOf(
-    listOf("C", "⌫", "( )", "%", "÷"),
+    listOf("C", "( )", "%", "÷"),
     listOf("7", "8", "9", "×"),
     listOf("4", "5", "6", "−"),
     listOf("1", "2", "3", "+"),
@@ -49,15 +49,17 @@ private val scientificKeys = listOf(
     listOf("π", "e", "!", "1/x"),
     listOf("ANGLE", "x", "⌫", "=")
 )
+// 平板上科学键盘和基础键盘并排显示时，= 已在基础键盘里，不再重复
+private val pairedScientificKeys = scientificKeys.dropLast(1) + listOf(listOf("ANGLE", "x", "∛", "⌫"))
 
 @Composable
 fun MathKeyboard(
     scientific: Boolean, mode: AngleMode, lowPerformance: Boolean, onKey: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier, paired: Boolean = false
 ) {
     val haptic = LocalHapticFeedback.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        for ((row, symbols) in (if (scientific) scientificKeys else basicKeys).withIndex()) {
+        for ((row, symbols) in (if (scientific) (if (paired) pairedScientificKeys else scientificKeys) else basicKeys).withIndex()) {
             key(row) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (symbol in symbols) key(symbol) {

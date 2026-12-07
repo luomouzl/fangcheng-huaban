@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import com.funcgraph.app.R
 import com.funcgraph.app.math.NumberFormat
+import com.funcgraph.app.math.Pretty
 import com.funcgraph.app.ui.theme.curveColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -68,7 +69,8 @@ fun rememberChartStyle(): ChartStyle {
 fun Plot2D(
     graph: Graph2D, viewport: Viewport, style: ChartStyle,
     onTransform: (Double, Double, Double, Double, Double) -> Unit,
-    onReset: () -> Unit, modifier: Modifier = Modifier
+    onReset: () -> Unit, modifier: Modifier = Modifier,
+    selected: KeyPoint? = null, onSelect: (KeyPoint?) -> Unit = {}
 ) {
     val context = LocalContext.current
     val drawer = remember { ChartDrawer() }
@@ -76,6 +78,8 @@ fun Plot2D(
     val reset by rememberUpdatedState(onReset)
     val latestGraph by rememberUpdatedState(graph)
     val latestViewport by rememberUpdatedState(viewport)
+    val select by rememberUpdatedState(onSelect)
+    val names = keyPointNames()
     val gestures = remember { Channel<Unit>(Channel.CONFLATED) }
     var pending by remember { mutableStateOf<Transform?>(null) }
     var marker by remember { mutableStateOf<Point2D?>(null) }
@@ -90,13 +94,29 @@ fun Plot2D(
     Canvas(
         modifier.pointerInput(Unit) {
             detectTapGestures(
-                onTap = { marker = null },
+                onTap = { at ->
+                    marker = null
+                    // 点到关键点附近（28dp 内）就选中它，显示坐标
+                    val view = latestViewport
+                    val radius = 28 * density
+                    val hit = latestGraph.keyPoints.minByOrNull { point ->
+                        val dx = ((point.x - view.left) / view.width * size.width - at.x).toFloat()
+                        val dy = ((view.top - point.y) / view.height * size.height - at.y).toFloat()
+                        dx * dx + dy * dy
+                    }?.takeIf { point ->
+                        val dx = ((point.x - view.left) / view.width * size.width - at.x).toFloat()
+                        val dy = ((view.top - point.y) / view.height * size.height - at.y).toFloat()
+                        dx * dx + dy * dy <= radius * radius
+                    }
+                    select(hit)
+                },
                 onDoubleTap = {
                     marker = null
                     pending = null
                     reset()
                 },
                 onLongPress = { at ->
+                    select(null)
                     marker = closest(
                         latestGraph, latestViewport, at.x.toDouble() / size.width, at.y.toDouble() / size.height
                     )
@@ -117,10 +137,24 @@ fun Plot2D(
         }
     ) {
         drawIntoCanvas { canvas ->
-            drawer.draw(canvas.nativeCanvas, size.width, size.height, viewport, graph, style, marker) {
+            drawer.draw(canvas.nativeCanvas, size.width, size.height, viewport, graph, style, marker, selected, names) {
                 context.getString(R.string.more_curves, it)
             }
         }
+    }
+}
+
+@Composable
+fun keyPointNames(): Map<KeyPointType, String> {
+    val context = LocalContext.current
+    return remember(context) {
+        mapOf(
+            KeyPointType.ROOT to context.getString(R.string.kp_root),
+            KeyPointType.MAXIMUM to context.getString(R.string.kp_max),
+            KeyPointType.MINIMUM to context.getString(R.string.kp_min),
+            KeyPointType.Y_INTERCEPT to context.getString(R.string.kp_y),
+            KeyPointType.INTERSECTION to context.getString(R.string.kp_cross)
+        )
     }
 }
 
@@ -152,7 +186,8 @@ private class ChartDrawer {
 
     fun draw(
         canvas: NativeCanvas, width: Float, height: Float, view: Viewport, graph: Graph2D, style: ChartStyle,
-        marker: Point2D? = null, moreLabel: (Int) -> String
+        marker: Point2D? = null, selected: KeyPoint? = null, names: Map<KeyPointType, String> = emptyMap(),
+        moreLabel: (Int) -> String
     ) {
         fun px(x: Double) = ((x - view.left) / view.width * width).coerceIn(-1e6, 1e6).toFloat()
         fun py(y: Double) = ((view.top - y) / view.height * height).coerceIn(-1e6, 1e6).toFloat()
@@ -182,8 +217,12 @@ private class ChartDrawer {
             canvas.drawLine(pixel, 0f, pixel, height, paint)
             if (abs(x) >= step / 2) {
                 paint.color = style.ink
-                val label = NumberFormat.format(x)
-                canvas.drawText(label, pixel - paint.measureText(label) / 2, xLabelY, paint)
+                val label = NumberFormat.format(x).replace('-', '−')
+                val textWidth = paint.measureText(label)
+                // 刻度文字不能被画布边缘截断
+                if (pixel - textWidth / 2 >= 2 * dp && pixel + textWidth / 2 <= width - 2 * dp) {
+                    canvas.drawText(label, pixel - textWidth / 2, xLabelY, paint)
+                }
             }
         }
         grid(view.bottom, view.top) { y ->
@@ -192,7 +231,9 @@ private class ChartDrawer {
             canvas.drawLine(0f, pixel, width, pixel, paint)
             if (abs(y) >= step / 2) {
                 paint.color = style.ink
-                canvas.drawText(NumberFormat.format(y), yLabelX, pixel - 3 * dp, paint)
+                if (pixel - paint.textSize >= 2 * dp && pixel <= height - 2 * dp) {
+                    canvas.drawText(NumberFormat.format(y).replace('-', '−'), yLabelX, pixel - 3 * dp, paint)
+                }
             }
         }
         paint.color = style.axis
@@ -219,25 +260,55 @@ private class ChartDrawer {
             paint.color = style.colors[index % style.colors.size]
             canvas.drawPath(path, paint)
         }
+        // 关键点：白心彩边的小圆点，选中的放大并显示名称和坐标
+        for (point in graph.keyPoints) {
+            val x = px(point.x)
+            val y = py(point.y)
+            if (x !in 0f..width || y !in 0f..height) continue
+            val color = style.colors[point.curve % style.colors.size]
+            val chosen = point == selected
+            paint.style = Paint.Style.FILL
+            paint.color = if (chosen) color else style.surface
+            canvas.drawCircle(x, y, (if (chosen) 6.5f else 4.5f) * dp, paint)
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 2f * dp
+            paint.color = color
+            canvas.drawCircle(x, y, (if (chosen) 6.5f else 4.5f) * dp, paint)
+        }
         paint.style = Paint.Style.FILL
         legend(canvas, width, height, graph, style, moreLabel)
+        if (selected != null) bubble(canvas, width, px(selected.x), py(selected.y), style,
+            "${names[selected.type] ?: ""} ${Pretty.point(selected.x, selected.y)}".trim(),
+            style.colors[selected.curve % style.colors.size])
         if (marker != null) {
             val x = px(marker.x)
             val y = py(marker.y)
-            if (x in 0f..width && y in 0f..height) {
-                paint.color = style.ink
-                canvas.drawCircle(x, y, 4 * dp, paint)
-                val text = "(${NumberFormat.format(marker.x)}, ${NumberFormat.format(marker.y)})"
-                val textWidth = paint.measureText(text)
-                val labelX = (x - textWidth / 2).coerceIn(8 * dp, maxOf(8 * dp, width - textWidth - 8 * dp))
-                val labelY = (y - 12 * dp).coerceAtLeast(25 * dp)
-                paint.color = style.ink
-                canvas.drawRoundRect(labelX - 6 * dp, labelY - paint.textSize, labelX + textWidth + 6 * dp, labelY + 5 * dp, 8 * dp, 8 * dp, paint)
-                paint.color = style.surface
-                canvas.drawText(text, labelX, labelY, paint)
-            }
+            paint.color = style.ink
+            if (x in 0f..width && y in 0f..height) canvas.drawCircle(x, y, 4 * dp, paint)
+            bubble(canvas, width, x, y, style, Pretty.point(marker.x, marker.y), style.ink)
         }
         canvas.restore()
+    }
+
+    /** 坐标气泡：圆角胶囊 + 白字，自动避开画布边缘。 */
+    private fun bubble(canvas: NativeCanvas, width: Float, x: Float, y: Float, style: ChartStyle, text: String, color: Int) {
+        val dp = style.density
+        if (x !in 0f..width || y < 0f) return
+        paint.style = Paint.Style.FILL
+        val previousSize = paint.textSize
+        paint.textSize = 12.5f * dp * style.fontScale
+        val textWidth = paint.measureText(text)
+        val labelX = (x - textWidth / 2).coerceIn(10 * dp, maxOf(10 * dp, width - textWidth - 10 * dp))
+        val above = y - 16 * dp
+        val labelY = if (above - paint.textSize < 6 * dp) y + 16 * dp + paint.textSize else above
+        paint.color = color
+        canvas.drawRoundRect(
+            labelX - 9 * dp, labelY - paint.textSize - 3 * dp, labelX + textWidth + 9 * dp, labelY + 7 * dp,
+            12 * dp, 12 * dp, paint
+        )
+        paint.color = android.graphics.Color.WHITE
+        canvas.drawText(text, labelX, labelY, paint)
+        paint.textSize = previousSize
     }
 
     private fun legend(

@@ -12,7 +12,7 @@ internal data class Token(
 )
 
 internal object Lexer {
-    private val variableNames = listOf("x", "y", "z", "t", "θ", "r")
+    private val variableNames = listOf("x", "y", "z", "t", "θ", "r") + Parameters.names
     private val names = (Evaluator.functions.keys + listOf("pi", "e") + variableNames)
         .sortedByDescending { it.length }
     private val numberPattern = Regex("(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?")

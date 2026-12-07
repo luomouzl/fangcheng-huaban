@@ -35,9 +35,10 @@ fun GradientCard(modifier: Modifier = Modifier, content: @Composable ColumnScope
     Surface(
         modifier = modifier,
         shape = CardShape,
-        color = scheme.surface.copy(alpha = if (isGraphDark) 1f else 0.8f),
-        shadowElevation = 2.dp,
-        border = BorderStroke(1.dp, scheme.primary.copy(alpha = 0.08f))
+        // 半透明卡片不能带阴影：阴影会从下面透出来，变成一圈灰边和一块白色矩形
+        color = scheme.surface.copy(alpha = if (isGraphDark) 1f else 0.88f),
+        shadowElevation = 0.dp,
+        border = BorderStroke(1.dp, scheme.primary.copy(alpha = if (isGraphDark) 0.16f else 0.12f))
     ) {
         Column(content = content)
     }
