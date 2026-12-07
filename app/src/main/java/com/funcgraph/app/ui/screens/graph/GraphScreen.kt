@@ -122,7 +122,8 @@ import kotlin.math.roundToInt
 @Composable
 fun GraphScreen(
     model: GraphViewModel, settings: UiSettings, wide: Boolean, expanded: Boolean, active: Boolean,
-    fullscreen: Boolean, onFullscreen: (Boolean) -> Unit, onCalculate: (String) -> Unit
+    fullscreen: Boolean, onFullscreen: (Boolean) -> Unit, onCalculate: (String) -> Unit,
+    onKeypad: (Boolean) -> Unit = {}
 ) {
     val tablet = expanded || LocalConfiguration.current.smallestScreenWidthDp >= 600
     val focus = LocalFocusManager.current
@@ -144,6 +145,7 @@ fun GraphScreen(
         }
     }
     BackHandler(enabled = keypadVisible) { focus.clearFocus() }
+    LaunchedEffect(keypadVisible) { onKeypad(keypadVisible) }
 
     val generate = {
         focus.clearFocus()
@@ -213,7 +215,7 @@ fun GraphScreen(
                         .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) { controls() }
-                if (keypadVisible) keypad(Modifier.fillMaxWidth().navigationBarsPadding())
+                if (keypadVisible) keypad(Modifier.fillMaxWidth())
             }
         }
     }

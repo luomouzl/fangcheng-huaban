@@ -38,6 +38,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -103,6 +104,7 @@ fun FuncGraphApp(activity: ComponentActivity, widthClass: WindowWidthSizeClass) 
         navigate(Page.CALC)
     }
 
+    var keypadOpen by remember { mutableStateOf(false) }
     BackHandler(enabled = fullscreen || page != Page.GRAPH) {
         if (fullscreen) fullscreen = false else navigate(Page.GRAPH)
     }
@@ -126,12 +128,14 @@ fun FuncGraphApp(activity: ComponentActivity, widthClass: WindowWidthSizeClass) 
         val hazePurple = scheme.primary.copy(alpha = if (dark) 0.14f else 0.11f)
         val hazePink = scheme.tertiary.copy(alpha = if (dark) 0.09f else 0.11f)
         val chrome = !fullscreen || page != Page.GRAPH
+        // 作图页数学键盘打开时收起底部导航，把空间留给输入区（和系统键盘的行为一致）
+        val bottomBar = !(keypadOpen && page == Page.GRAPH)
         val content: @Composable (Page) -> Unit = { destination ->
             saveable.SaveableStateProvider(destination.name) {
                 when (destination) {
                     Page.GRAPH -> GraphScreen(
                         graph, settings, wide, expanded, destination == page, fullscreen && destination == page,
-                        { fullscreen = it }, ::toCalc
+                        { fullscreen = it }, ::toCalc, { keypadOpen = it }
                     )
                     Page.CALC -> CalcScreen(calc, settings, expanded, model::setDegrees, ::toGraph) { navigate(Page.CONVERT) }
                     Page.CONVERT -> ConvertScreen(settings, ::toCalc, ::toGraph)
@@ -183,7 +187,7 @@ fun FuncGraphApp(activity: ComponentActivity, widthClass: WindowWidthSizeClass) 
             } else if (chrome) {
                 Column(Modifier.fillMaxSize()) {
                     screen(Modifier.weight(1f))
-                    NavigationBar(
+                    if (bottomBar) NavigationBar(
                         containerColor = scheme.surface.copy(alpha = 0.82f), tonalElevation = 0.dp,
                         windowInsets = WindowInsets(0, 0, 0, 0)
                     ) {

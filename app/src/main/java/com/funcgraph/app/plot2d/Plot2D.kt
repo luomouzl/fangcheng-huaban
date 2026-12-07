@@ -231,7 +231,8 @@ private class ChartDrawer {
             canvas.drawLine(0f, pixel, width, pixel, paint)
             if (abs(y) >= step / 2) {
                 paint.color = style.ink
-                if (pixel - paint.textSize >= 2 * dp && pixel <= height - 2 * dp) {
+                // 顶部留给 y 轴名称，避免和刻度数字叠在一起
+                if (pixel - paint.textSize >= 20 * dp && pixel <= height - 2 * dp) {
                     canvas.drawText(NumberFormat.format(y).replace('-', '−'), yLabelX, pixel - 3 * dp, paint)
                 }
             }

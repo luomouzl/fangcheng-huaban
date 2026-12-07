@@ -186,7 +186,6 @@ private fun PadButton(padKey: PadKey, lowPerformance: Boolean, modifier: Modifie
     val scheme = MaterialTheme.colorScheme
     if (padKey.kind == PadKind.GENERATE) {
         GradientButton(onClick, modifier.height(44.dp), lowPerformance = lowPerformance, shape = ButtonShape) {
-            Icon(Icons.Filled.AutoAwesome, null, Modifier.size(16.dp))
             Text(padKey.label, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
         }
         return

@@ -5,10 +5,11 @@ enum class PlotKind { FUNCTION_2D, VERTICAL_2D, IMPLICIT_2D, SURFACE_3D, IMPLICI
 data class ClassifiedFormula(val source: String, val kind: PlotKind, val ast: Ast)
 
 data class Classification(val formulas: List<ClassifiedFormula>) {
-    /** 公式里用到的参数名（按 a b c k m n h 顺序）。 */
-    val parameters: List<String> = formulas
-        .flatMap { formula -> formula.ast.variables().filter { Parameters.isParameter(it) } }
-        .distinct().sorted().map { Parameters.name(it) }
+    /** 公式里用到的参数名，按书写顺序（y=kx+b → k、b）。 */
+    val parameters: List<String> = LinkedHashSet<Int>()
+        .also { found -> formulas.forEach { it.ast.collectInOrder(found) } }
+        .filter { Parameters.isParameter(it) }
+        .map { Parameters.name(it) }
     val is3D = formulas.any { it.kind == PlotKind.SURFACE_3D || it.kind == PlotKind.IMPLICIT_3D }
     val canPlot = formulas.any { it.kind != PlotKind.CALCULATION }
 }

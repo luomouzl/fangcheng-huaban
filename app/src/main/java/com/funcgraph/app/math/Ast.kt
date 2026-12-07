@@ -15,6 +15,17 @@ sealed interface Ast {
         is Call -> arguments.flatMapTo(mutableSetOf()) { it.variables() }
     }
 
+    /** 按从左到右的书写顺序收集变量，用来决定参数滑块的排列顺序。 */
+    fun collectInOrder(out: MutableSet<Int>) {
+        when (this) {
+            is Number -> Unit
+            is Variable -> out.add(index)
+            is Unary -> operand.collectInOrder(out)
+            is Binary -> { left.collectInOrder(out); right.collectInOrder(out) }
+            is Call -> arguments.forEach { it.collectInOrder(out) }
+        }
+    }
+
     /** 把参数（a、b、k…）替换成当前滑块数值，生成作图用的新语法树。 */
     fun substitute(values: Map<Int, Double>): Ast = if (values.isEmpty()) this else when (this) {
         is Number -> this

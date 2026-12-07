@@ -52,7 +52,8 @@ class KeyPointsTest {
     @Test
     fun parametersBecomeSliders() {
         val classification = Classifier.classify("y=kx+b")
-        assertEquals(listOf("b", "k"), classification.parameters)
+        assertEquals(listOf("k", "b"), classification.parameters)
+        assertEquals(listOf("a", "h", "k"), Classifier.classify("y=a(x−h)²+k").parameters)
         assertEquals(PlotKind.FUNCTION_2D, classification.formulas.single().kind)
         assertEquals(PlotKind.IMPLICIT_2D, Classifier.classify("(x−a)²+(y−b)²=4").formulas.single().kind)
         assertEquals(PlotKind.SURFACE_3D, Classifier.classify("z=a·x²+y").formulas.single().kind)
