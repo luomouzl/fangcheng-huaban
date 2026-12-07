@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -27,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.funcgraph.app.R
 import com.funcgraph.app.math.ChineseConverter
 import com.funcgraph.app.ui.components.GradientCard
+import com.funcgraph.app.ui.components.PageTitle
 import com.funcgraph.app.ui.components.PillButton
 import com.funcgraph.app.ui.components.SymbolBar
 import com.funcgraph.app.ui.components.decodeFormulaField
@@ -46,7 +49,7 @@ fun ConvertScreen(settings: UiSettings, onCalculate: (String) -> Unit, onGraph: 
         Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(stringResource(R.string.convert_title), style = MaterialTheme.typography.headlineSmall)
+        PageTitle(R.string.convert_title, Icons.Filled.Translate)
         GradientCard(Modifier.fillMaxWidth()) {
             OutlinedTextField(
                 value = input,

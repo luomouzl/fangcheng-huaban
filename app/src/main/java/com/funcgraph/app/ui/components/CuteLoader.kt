@@ -11,8 +11,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,10 +26,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.res.stringResource
@@ -80,7 +84,14 @@ fun CuteLoader(progress: Int, lowPerformance: Boolean, modifier: Modifier = Modi
             stringResource(captions[caption]), textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (lowPerformance) 1f else alpha)
         )
-        LinearProgressIndicator(progress = { progress.coerceIn(0, 100) / 100f }, modifier = Modifier.fillMaxWidth())
+        val primary = MaterialTheme.colorScheme.primary
+        LinearProgressIndicator(
+            progress = { progress.coerceIn(0, 100) / 100f },
+            modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(8.dp)),
+            color = primary,
+            trackColor = primary.copy(alpha = 0.15f),
+            strokeCap = StrokeCap.Round
+        )
         Text(stringResource(R.string.progress_percent, progress), style = MaterialTheme.typography.labelMedium)
     }
 }
@@ -138,13 +149,16 @@ private fun DrawScope.drawCube(bounce: Float, orbit: Float, animated: Boolean, p
     }
 }
 
-private fun roundedFace(vararg points: Offset): Path = Path().apply {
-    for (i in points.indices) {
-        val corner = points[i]
-        val before = corner + (points[(i + points.size - 1) % points.size] - corner) * 0.11f
-        val after = corner + (points[(i + 1) % points.size] - corner) * 0.11f
-        if (i == 0) moveTo(before.x, before.y) else lineTo(before.x, before.y)
+private fun roundedFace(first: Offset, second: Offset, third: Offset, fourth: Offset): Path = Path().apply {
+    fun roundCorner(previous: Offset, corner: Offset, next: Offset, start: Boolean = false) {
+        val before = corner + (previous - corner) * 0.11f
+        val after = corner + (next - corner) * 0.11f
+        if (start) moveTo(before.x, before.y) else lineTo(before.x, before.y)
         quadraticBezierTo(corner.x, corner.y, after.x, after.y)
     }
+    roundCorner(fourth, first, second, start = true)
+    roundCorner(first, second, third)
+    roundCorner(second, third, fourth)
+    roundCorner(third, fourth, first)
     close()
 }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,6 +43,7 @@ import com.funcgraph.app.math.AngleMode
 import com.funcgraph.app.math.Parser
 import com.funcgraph.app.ui.components.GradientCard
 import com.funcgraph.app.ui.components.MathKeyboard
+import com.funcgraph.app.ui.components.PageTitle
 import com.funcgraph.app.ui.components.PillButton
 import com.funcgraph.app.ui.components.rememberFormulaCopy
 import com.funcgraph.app.ui.screens.settings.UiSettings
@@ -77,7 +79,7 @@ fun CalcScreen(
                 Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(stringResource(R.string.calc_title), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+                PageTitle(R.string.calc_title, Icons.Filled.Calculate, Modifier.weight(1f))
                 PillButton(stringResource(R.string.convert_tab), onConvert)
             }
         }

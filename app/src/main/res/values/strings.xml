@@ -5,10 +5,10 @@
     <string name="calc_tab">计算器</string>
     <string name="convert_tab">中文转公式</string>
     <string name="settings_tab">设置</string>
-    <string name="graph_title">✏️ 方程画板</string>
-    <string name="calc_title">🧮 计算器</string>
-    <string name="convert_title">🀄 中文转公式</string>
-    <string name="settings_title">⚙ 设置</string>
+    <string name="graph_title">方程画板</string>
+    <string name="calc_title">计算器</string>
+    <string name="convert_title">中文转公式</string>
+    <string name="settings_title">设置</string>
     <string name="examples">示例库</string>
     <string name="close">关闭</string>
     <string name="formula">公式</string>

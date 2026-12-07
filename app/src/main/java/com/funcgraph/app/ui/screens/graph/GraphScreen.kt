@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.AutoGraph
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Lightbulb
@@ -71,6 +72,7 @@ import com.funcgraph.app.ui.components.ExpandableCard
 import com.funcgraph.app.ui.components.GradientButton
 import com.funcgraph.app.ui.components.GradientCard
 import com.funcgraph.app.ui.components.LittleCube
+import com.funcgraph.app.ui.components.PageTitle
 import com.funcgraph.app.ui.components.PillButton
 import com.funcgraph.app.ui.components.SymbolBar
 import com.funcgraph.app.ui.components.rememberFormulaCopy
@@ -132,7 +134,7 @@ private fun GraphControls(model: GraphViewModel, settings: UiSettings, active: B
         Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(stringResource(R.string.graph_title), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+        PageTitle(R.string.graph_title, Icons.Filled.AutoGraph, Modifier.weight(1f))
         IconButton(onClick = { focus.clearFocus(); examples = true }) {
             Icon(Icons.Filled.Lightbulb, stringResource(R.string.examples), tint = MaterialTheme.colorScheme.primary)
         }

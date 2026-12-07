@@ -13,6 +13,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
@@ -27,6 +29,7 @@ import com.funcgraph.app.R
 import com.funcgraph.app.math.AngleMode
 import com.funcgraph.app.ui.components.ExpandableCard
 import com.funcgraph.app.ui.components.GradientCard
+import com.funcgraph.app.ui.components.PageTitle
 import com.funcgraph.app.ui.components.SymbolCodeTable
 import com.funcgraph.app.ui.theme.ThemeMode
 
@@ -36,7 +39,7 @@ fun SettingsScreen(settings: UiSettings, model: SettingsViewModel) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall)
+        PageTitle(R.string.settings_title, Icons.Filled.Tune)
         GradientCard(Modifier.fillMaxWidth()) {
             SettingSwitch(R.string.settings_copy, R.string.settings_copy_desc, settings.alwaysCodes, model::setCodes)
             SettingSwitch(R.string.settings_angles, R.string.settings_angles_desc, settings.angleMode == AngleMode.DEG, model::setDegrees)
