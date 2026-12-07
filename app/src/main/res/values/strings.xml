@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">方程画板</string>
+    <string name="graph_tab">作图</string>
+    <string name="calc_tab">计算器</string>
+    <string name="convert_tab">中文转公式</string>
+    <string name="settings_tab">设置</string>
+    <string name="graph_title">✏️ 方程画板</string>
+    <string name="calc_title">🧮 计算器</string>
+    <string name="convert_title">🀄 中文转公式</string>
+    <string name="settings_title">⚙ 设置</string>
+    <string name="examples">示例库</string>
+    <string name="close">关闭</string>
+    <string name="formula">公式</string>
+    <string name="graph_placeholder">试试 x²−2x+1 或 x²+y²+z²=9</string>
+    <string name="generate">生成</string>
+    <string name="copy_formula">复制公式</string>
+    <string name="clear">清空</string>
+    <string name="label_2d_function">📈 2D 函数</string>
+    <string name="label_2d_curve">⭕ 2D 曲线</string>
+    <string name="label_3d">🧊 3D 曲面</string>
+    <string name="only_calculation">这是个算式，去计算器算吧</string>
+    <string name="go_calculate">去计算器</string>
+    <string name="dirty_graph">公式已修改，点生成更新</string>
+    <string name="empty_graph">输入公式，点生成看看它长什么样～</string>
+    <string name="graph_error">这次没能画出图形</string>
+    <string name="no_visible_graph">这个范围内没有可绘制的图形，试着调整公式或视野吧。</string>
+    <string name="limited_3d">3D 图最多同时显示三个式子，已取前三个 3D 曲面和可容纳的曲线。</string>
+    <string name="gl_error">当前设备暂时无法显示 3D 图形。</string>
+    <string name="reset_view">重置视野</string>
+    <string name="save_picture">保存为图片</string>
+    <string name="save_ok">已保存到 Pictures/方程画板</string>
+    <string name="save_failed">没能保存图片，请稍后再试</string>
+    <string name="full_screen">全屏</string>
+    <string name="exit_full_screen">退出全屏</string>
+    <string name="auto_rotate">自动旋转</string>
+    <string name="more_curves">另有 %1$d 条曲线</string>
+    <string name="help_title">帮助说明</string>
+    <string name="graph_help">支持多行公式，也可以用分号分隔。拖动平移或旋转，双指缩放，双击复位。长按 2D 曲线可查看坐标。作图使用弧度制。</string>
+    <string name="example_linear">一次函数</string>
+    <string name="example_quadratic">二次函数</string>
+    <string name="example_trig">三角函数</string>
+    <string name="example_ellipse">圆与椭圆</string>
+    <string name="example_surface">3D 曲面</string>
+    <string name="example_sphere">3D 球体</string>
+    <string name="loading_blocks">正在搭积木…</string>
+    <string name="loading_color">给曲面抹点颜色…</string>
+    <string name="loading_work">小方努力计算中 (๑•̀ㅂ•́)و✧</string>
+    <string name="loading_done">马上就好～</string>
+    <string name="progress_percent">%1$d%%</string>
+    <string name="calc_expression">计算式</string>
+    <string name="calc_preview">计算结果</string>
+    <string name="calc_invalid">算不出有限结果，请检查定义域或除数</string>
+    <string name="calc_needs_value">请为变量输入数值</string>
+    <string name="calc_basic">基础键盘</string>
+    <string name="calc_scientific">科学键盘</string>
+    <string name="calc_to_graph">拿去作图</string>
+    <string name="history">历史记录</string>
+    <string name="history_empty">按等号确认后，算式会出现在这里。</string>
+    <string name="copy_result">复制结果</string>
+    <string name="calc_syntax">请检查算式</string>
+    <string name="key_clear">清空算式</string>
+    <string name="key_delete">删除</string>
+    <string name="key_sign">切换正负号</string>
+    <string name="key_equals">确认结果</string>
+    <string name="key_radians">RAD 弧度</string>
+    <string name="key_degrees">DEG 角度</string>
+    <string name="convert_input">中文关键词</string>
+    <string name="convert_placeholder">试试 x的平方加3x减2</string>
+    <string name="convert_result">转换结果</string>
+    <string name="convert_empty">输入中文后，这里会显示转换结果。</string>
+    <string name="copy">复制</string>
+    <string name="send_calc">送去计算</string>
+    <string name="send_graph">送去作图</string>
+    <string name="keywords">关键词提示</string>
+    <string name="copied">已复制</string>
+    <string name="copied_codes">已用编号复制</string>
+    <string name="missing_symbols_title">部分符号可能无法显示</string>
+    <string name="missing_symbols">你的手机可能显示不了这些符号：%1$s。要改用编号复制吗？编号像 #SQ#2，粘贴回方程画板会自动变回符号。</string>
+    <string name="copy_codes">用编号复制</string>
+    <string name="keep_symbols">仍然复制符号</string>
+    <string name="code_table">符号编号对照表</string>
+    <string name="settings_copy">总是用编号复制</string>
+    <string name="settings_copy_desc">粘贴回方程画板时，编号会自动还原成符号。</string>
+    <string name="settings_angles">计算器使用角度制</string>
+    <string name="settings_angles_desc">关闭后使用弧度制。作图始终使用弧度制。</string>
+    <string name="settings_power">省电 / 低性能模式</string>
+    <string name="settings_power_desc">降低 3D 网格密度，减少页面和加载动画。</string>
+    <string name="settings_theme">主题</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+    <string name="about">关于</string>
+    <string name="about_app">方程画板 · 1.0.0</string>
+    <string name="about_description">为中学生设计的方程可视化工具。公式解析、计算与绘图均在设备上完成。</string>
+    <string-array name="keyword_hints">
+        <item>平方</item>
+        <item>立方</item>
+        <item>根号</item>
+        <item>立方根</item>
+        <item>等于</item>
+        <item>大于等于</item>
+        <item>分之</item>
+        <item>百分之</item>
+        <item>正弦</item>
+        <item>余弦</item>
+        <item>自然对数</item>
+        <item>的绝对值</item>
+        <item>倒数</item>
+        <item>圆周率</item>
+        <item>左括号</item>
+        <item>右括号</item>
+    </string-array>
+</resources>
