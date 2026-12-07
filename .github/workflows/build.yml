@@ -1,0 +1,89 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      # 首次运行生成固定签名证书并提交回仓库，之后每次都用同一个证书，手机上可直接覆盖安装
+      - name: Ensure signing keystore
+        shell: bash
+        run: |
+          if [ ! -f app/release.jks ]; then
+            keytool -genkeypair -keystore app/release.jks -alias funcgraph -keyalg RSA -keysize 2048 \
+              -validity 36500 -storepass funcgraph123 -keypass funcgraph123 \
+              -dname "CN=FuncGraph, O=Student, C=CN"
+            git config user.name "github-actions"
+            git config user.email "github-actions@users.noreply.github.com"
+            git add app/release.jks
+            git commit -m "ci: add signing keystore [skip ci]"
+            git push
+          fi
+
+      - name: Unit tests
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle testReleaseUnitTest --console=plain 2>&1 | tee test.log
+
+      - name: Build release APK
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle assembleRelease --stacktrace --console=plain 2>&1 | tee build.log
+
+      - name: Report build errors
+        if: failure()
+        shell: bash
+        run: |
+          cat test.log build.log 2>/dev/null | grep -E '^e: |error:|What went wrong|Could not|FAILURE|Unresolved|FAILED|Exception|expected|> ' | grep -v '^> Task' | head -n 400 > errors.txt || true
+          split -l 40 errors.txt chunk_ || true
+          for f in chunk_*; do
+            [ -f "$f" ] || continue
+            msg=$(sed -e 's/%/%25/g' "$f" | sed -e ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=build-errors-$f::$msg"
+          done
+
+      - name: Rename APK
+        shell: bash
+        run: |
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          mkdir -p out
+          cp app/build/outputs/apk/release/*.apk "out/FuncGraph_v${VERSION}.apk"
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funcgraph-apk
+          path: out/*.apk
+
+      - name: Publish to Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v${VERSION}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/*.apk --clobber
+          else
+            gh release create "$TAG" out/*.apk --title "方程画板 ${TAG}" --notes "自动编译的安装包，可直接安装到安卓手机/平板。" --target "$GITHUB_SHA"
+          fi
