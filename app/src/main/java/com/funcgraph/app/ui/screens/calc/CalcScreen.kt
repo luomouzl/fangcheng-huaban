@@ -1,6 +1,13 @@
 package com.funcgraph.app.ui.screens.calc
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -52,6 +59,7 @@ import com.funcgraph.app.ui.screens.settings.UiSettings
 import com.funcgraph.app.ui.theme.FormulaStyle
 import com.funcgraph.app.ui.theme.InputShape
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CalcScreen(
     model: CalcViewModel, settings: UiSettings, expanded: Boolean,
@@ -101,8 +109,19 @@ fun CalcScreen(
                         AutoFitResult(result ?: "0", expanded, result == null, Modifier.weight(1f).then(
                             if (result == null) Modifier else Modifier.clickable { copy(result) }
                         ))
-                        IconButton(onClick = { model.key("⌫") }, enabled = source.isNotEmpty()) {
-                            Icon(Icons.AutoMirrored.Filled.Backspace, stringResource(R.string.key_delete))
+                        // 点一下删一个字，长按清空
+                        Box(
+                            Modifier.size(48.dp).clip(CircleShape).combinedClickable(
+                                enabled = source.isNotEmpty(), role = Role.Button,
+                                onLongClick = { model.key("C") }, onClick = { model.key("⌫") }
+                            ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.Backspace, stringResource(R.string.key_delete),
+                                tint = if (source.isNotEmpty()) MaterialTheme.colorScheme.onSurface
+                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                            )
                         }
                         IconButton(onClick = { if (result != null) copy(result) }, enabled = result != null) {
                             Icon(Icons.Filled.ContentCopy, stringResource(R.string.copy_result))

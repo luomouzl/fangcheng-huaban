@@ -3,7 +3,9 @@ package com.funcgraph.app.ui.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +42,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -78,6 +82,10 @@ private val backspace = PadKey("⌫", kind = PadKind.ACTION, action = "delete")
 private val left = PadKey("←", kind = PadKind.ACTION, action = "left")
 private val right = PadKey("→", kind = PadKind.ACTION, action = "right")
 private val generate = PadKey("生成", kind = PadKind.GENERATE, action = "generate")
+// 长按功能：⌫ 清空整个公式，← / → 跳到开头 / 结尾
+private val clearAll = PadKey("清空", kind = PadKind.ACTION, action = "clear")
+private val home = PadKey("开头", kind = PadKind.ACTION, action = "home")
+private val end = PadKey("结尾", kind = PadKind.ACTION, action = "end")
 
 private val basicPad = listOf(
     listOf(variable("x"), variable("y"), PadKey("□²", "²"), PadKey("□ʸ", "^"), PadKey("√", "√()", 2), backspace),
@@ -110,6 +118,9 @@ fun applyPadKey(field: TextFieldValue, key: PadKey): TextFieldValue {
                 TextFieldValue(text.removeRange(start - 1, to), TextRange(start - 1))
             }
         }
+        "clear" -> TextFieldValue()
+        "home" -> TextFieldValue(text, TextRange(0))
+        "end" -> TextFieldValue(text, TextRange(text.length))
         "left" -> TextFieldValue(text, TextRange((start - 1).coerceAtLeast(0)))
         "right" -> TextFieldValue(text, TextRange((end + 1).coerceAtMost(text.length)))
         null -> {
@@ -136,6 +147,7 @@ fun FormulaKeypad(
 ) {
     var functions by rememberSaveable { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
     val scheme = MaterialTheme.colorScheme
     Column(
         modifier.background(scheme.surfaceContainer).padding(horizontal = 8.dp, vertical = 6.dp),
@@ -152,7 +164,22 @@ fun FormulaKeypad(
         for ((row, keys) in (if (functions) functionPad else basicPad).withIndex()) key(functions, row) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for ((column, padKey) in keys.withIndex()) key(column) {
-                    PadButton(padKey, lowPerformance, Modifier.weight(1f), keyHeight) {
+                    val longPress: PadKey? = when (padKey.action) {
+                        "delete" -> clearAll
+                        "left" -> home
+                        "right" -> end
+                        else -> null
+                    }
+                    PadButton(
+                        padKey, lowPerformance, Modifier.weight(1f), keyHeight,
+                        onLongClick = longPress?.let { target ->
+                            {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onKey(target)
+                                if (target === clearAll) Toast.makeText(context, R.string.cleared, Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    ) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onKey(padKey)
                     }
@@ -188,7 +215,11 @@ private fun PadIcon(icon: ImageVector, description: String, onClick: () -> Unit)
 }
 
 @Composable
-private fun PadButton(padKey: PadKey, lowPerformance: Boolean, modifier: Modifier, keyHeight: Dp, onClick: () -> Unit) {
+@OptIn(ExperimentalFoundationApi::class)
+private fun PadButton(
+    padKey: PadKey, lowPerformance: Boolean, modifier: Modifier, keyHeight: Dp,
+    onLongClick: (() -> Unit)? = null, onClick: () -> Unit
+) {
     val scheme = MaterialTheme.colorScheme
     if (padKey.kind == PadKind.GENERATE) {
         // 键盘格子很窄，不用带内边距的 GradientButton，直接画渐变底
@@ -214,7 +245,10 @@ private fun PadButton(padKey: PadKey, lowPerformance: Boolean, modifier: Modifie
     }
     Box(
         modifier.height(keyHeight).scale(scale).clip(ButtonShape).background(if (pressed) foreground.copy(alpha = 0.18f) else background)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
+            .combinedClickable(
+                interactionSource = interaction, indication = null, role = Role.Button,
+                onLongClick = onLongClick, onClick = onClick
+            ),
         contentAlignment = Alignment.Center
     ) {
         when (padKey.action) {

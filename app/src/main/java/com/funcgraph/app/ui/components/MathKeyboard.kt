@@ -3,7 +3,9 @@ package com.funcgraph.app.ui.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -63,7 +65,13 @@ fun MathKeyboard(
             key(row) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (symbol in symbols) key(symbol) {
-                        MathKey(symbol, mode, lowPerformance, Modifier.weight(1f)) {
+                        // 长按 ⌫ 等于按 C：一键清空
+                        MathKey(symbol, mode, lowPerformance, Modifier.weight(1f), onLongClick = if (symbol == "⌫") {
+                            {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onKey("C")
+                            }
+                        } else null) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onKey(symbol)
                         }
@@ -75,7 +83,11 @@ fun MathKeyboard(
 }
 
 @Composable
-private fun MathKey(symbol: String, mode: AngleMode, lowPerformance: Boolean, modifier: Modifier, onClick: () -> Unit) {
+@OptIn(ExperimentalFoundationApi::class)
+private fun MathKey(
+    symbol: String, mode: AngleMode, lowPerformance: Boolean, modifier: Modifier,
+    onLongClick: (() -> Unit)? = null, onClick: () -> Unit
+) {
     val label = if (symbol == "ANGLE") mode.name else symbol
     val description = when (symbol) {
         "C" -> stringResource(R.string.key_clear)
@@ -112,7 +124,10 @@ private fun MathKey(symbol: String, mode: AngleMode, lowPerformance: Boolean, mo
     }
     Box(
         access.heightIn(min = 48.dp).scale(scale).clip(ButtonShape).background(background)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .combinedClickable(
+                interactionSource = interaction, indication = null, role = Role.Button,
+                onLongClick = onLongClick, onClick = onClick
+            )
             .padding(vertical = 7.dp),
         contentAlignment = Alignment.Center
     ) { Text(label, color = foreground, style = style, maxLines = 1) }

@@ -70,7 +70,7 @@
     <string name="key_radians">RAD 弧度</string>
     <string name="key_degrees">DEG 角度</string>
     <string name="convert_input">中文关键词</string>
-    <string name="convert_placeholder">试试 x的平方加3x减2</string>
+    <string name="convert_placeholder">比如：x的平方加3x减2</string>
     <string name="convert_result">转换结果</string>
     <string name="convert_empty">输入中文后，这里会显示转换结果。</string>
     <string name="copy">复制</string>
@@ -95,7 +95,7 @@
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
     <string name="about">关于</string>
-    <string name="about_app">方程画板 · 1.1.2</string>
+    <string name="about_app">方程画板 · 1.1.3</string>
     <string name="about_description">为中学生设计的方程可视化工具。公式解析、计算与绘图均在设备上完成。</string>
     <string name="kp_root">零点</string>
     <string name="kp_max">最高点</string>
@@ -115,6 +115,15 @@
     <string name="keypad_right">光标右移</string>
     <string name="keypad_done">完成</string>
     <string name="graph_examples_hint">点一个示例填进输入框，再点生成</string>
+    <string name="convert_kind_calc">算式</string>
+    <string name="convert_voice_tip">打字或用输入法的语音输入都可以，结果会实时显示在上方。</string>
+    <string name="convert_examples">试试这些</string>
+    <string name="convert_unknown">这些字还没认出来：%1$s</string>
+    <string name="kw_group_ops">运算</string>
+    <string name="kw_group_power">乘方开方</string>
+    <string name="kw_group_func">函数</string>
+    <string name="kw_group_symbol">符号</string>
+    <string name="cleared">已清空</string>
     <string-array name="keyword_hints">
         <item>平方</item>
         <item>立方</item>
