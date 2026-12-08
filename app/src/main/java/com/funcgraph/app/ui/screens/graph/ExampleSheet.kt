@@ -1,5 +1,7 @@
 package com.funcgraph.app.ui.screens.graph
 
+import android.content.Context
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +25,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -31,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,7 +46,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -83,6 +89,14 @@ fun ExampleSheet(onPick: (Example) -> Unit, onDismiss: () -> Unit) {
     val grid = rememberLazyGridState()
     LaunchedEffect(query, category) { grid.scrollToItem(0) }
     val scheme = MaterialTheme.colorScheme
+    // 折叠了哪些分类：存在本地，下次打开（重启 App 也一样）保持原样
+    val prefs = LocalContext.current.getSharedPreferences("examples", Context.MODE_PRIVATE)
+    var collapsed by remember { mutableStateOf(prefs.getStringSet(KEY_COLLAPSED, emptySet())!!.toSet()) }
+    fun saveCollapsed(value: Set<String>) {
+        collapsed = value
+        prefs.edit().putStringSet(KEY_COLLAPSED, value).apply()
+    }
+    val allCollapsed = collapsed.containsAll(ExampleLibrary.categories)
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.94f)) {
@@ -91,6 +105,13 @@ fun ExampleSheet(onPick: (Example) -> Unit, onDismiss: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(stringResource(R.string.examples), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                if (grouped) {
+                    TextButton(onClick = {
+                        saveCollapsed(if (allCollapsed) emptySet() else ExampleLibrary.categories.toSet())
+                    }) {
+                        Text(stringResource(if (allCollapsed) R.string.examples_expand_all else R.string.examples_collapse_all))
+                    }
+                }
                 Text(
                     stringResource(R.string.examples_count, results.size),
                     color = scheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge
@@ -135,18 +156,17 @@ fun ExampleSheet(onPick: (Example) -> Unit, onDismiss: () -> Unit) {
             ) {
                 if (grouped) {
                     for (name in ExampleLibrary.categories) {
+                        val section = results.filter { it.category == name }
+                        val open = name !in collapsed
                         item(key = "header_$name", span = { GridItemSpan(maxLineSpan) }) {
-                            Row(
-                                Modifier.padding(top = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Box(Modifier.size(10.dp).clip(CircleShape).background(categoryColor(name)))
-                                Text(name, style = MaterialTheme.typography.titleMedium)
+                            SectionHeader(name, section.size, open) {
+                                saveCollapsed(if (open) collapsed + name else collapsed - name)
                             }
                         }
-                        items(results.filter { it.category == name }, key = { "${it.category}|${it.title}" }) { example ->
-                            ExampleCard(example) { onPick(example) }
+                        if (open) {
+                            items(section, key = { "${it.category}|${it.title}" }) { example ->
+                                ExampleCard(example) { onPick(example) }
+                            }
                         }
                     }
                 } else {
@@ -156,6 +176,36 @@ fun ExampleSheet(onPick: (Example) -> Unit, onDismiss: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+private const val KEY_COLLAPSED = "collapsed_categories"
+
+/** 分类标题：整行可点，右侧箭头表示展开 / 收起，收起时显示该类有几个示例。 */
+@Composable
+private fun SectionHeader(name: String, count: Int, open: Boolean, onToggle: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val color = categoryColor(name)
+    val turn by animateFloatAsState(if (open) 0f else -90f, label = "chevron")
+    Row(
+        Modifier.fillMaxWidth().clip(PillShape)
+            .background(if (open) Color.Transparent else color.copy(alpha = 0.10f))
+            .clickable(role = Role.Button, onClick = onToggle)
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(Modifier.size(10.dp).clip(CircleShape).background(color))
+        Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(R.string.examples_section_count, count),
+            color = scheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium
+        )
+        Icon(
+            Icons.Filled.ExpandMore,
+            stringResource(if (open) R.string.examples_collapse else R.string.examples_expand),
+            Modifier.size(22.dp).rotate(turn), tint = scheme.onSurfaceVariant
+        )
     }
 }
 

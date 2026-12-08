@@ -95,7 +95,7 @@
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
     <string name="about">关于</string>
-    <string name="about_app">方程画板 · 1.2.1</string>
+    <string name="about_app">方程画板 · 1.2.2</string>
     <string name="about_description">为中学生设计的方程可视化工具。公式解析、计算与绘图均在设备上完成。</string>
     <string name="kp_root">零点</string>
     <string name="kp_max">最高点</string>
@@ -131,6 +131,11 @@
     <string name="examples_count">共 %1$d 个</string>
     <string name="examples_empty">没找到相关示例，换个词试试～</string>
     <string name="examples_badge_sliders">可拖动</string>
+    <string name="examples_section_count">%1$d 个</string>
+    <string name="examples_collapse">收起</string>
+    <string name="examples_expand">展开</string>
+    <string name="examples_collapse_all">全部收起</string>
+    <string name="examples_expand_all">全部展开</string>
     <string-array name="keyword_hints">
         <item>平方</item>
         <item>立方</item>
