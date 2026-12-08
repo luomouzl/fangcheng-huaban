@@ -294,13 +294,13 @@ private fun ResultCard(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         ActionChip(Icons.Filled.ContentCopy, stringResource(R.string.copy), Modifier.weight(1f)) { copy(formula) }
-                        ActionChip(Icons.Filled.Calculate, stringResource(R.string.send_calc), Modifier.weight(1f)) { onCalculate(formula) }
+                        ActionChip(Icons.Filled.Calculate, stringResource(R.string.send_calc_short), Modifier.weight(1f)) { onCalculate(formula) }
                         GradientButton(
                             onClick = { onGraph(formula) }, modifier = Modifier.weight(1.2f).height(44.dp),
                             enabled = analysis.canPlot, lowPerformance = lowPerformance
                         ) {
                             Icon(Icons.Filled.AutoGraph, null, Modifier.size(18.dp))
-                            Text(stringResource(R.string.send_graph), fontWeight = FontWeight.Bold, maxLines = 1, fontSize = 14.sp)
+                            Text(stringResource(R.string.send_graph_short), fontWeight = FontWeight.Bold, maxLines = 1, fontSize = 14.sp)
                         }
                     }
                 }

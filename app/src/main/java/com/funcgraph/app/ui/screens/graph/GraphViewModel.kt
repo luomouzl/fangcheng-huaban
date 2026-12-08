@@ -5,6 +5,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.funcgraph.app.R
+import com.funcgraph.app.examples.Example
 import com.funcgraph.app.math.Classification
 import com.funcgraph.app.math.Classifier
 import com.funcgraph.app.math.Compiler
@@ -95,6 +96,17 @@ class GraphViewModel : ViewModel() {
         }
     }
 
+    /** 示例自带的视野宽度：只对这条公式原样生成时生效，改了公式就恢复默认。 */
+    private var exampleView: Pair<String, Double>? = null
+    /** 当前图形的「家」视野宽度，双击 / 复位按钮回到这里。 */
+    private var homeWidth = 20.0
+
+    fun loadExample(example: Example) {
+        loadFormula(example.formula)
+        val text = mutableDraft.value.field.text
+        exampleView = example.viewWidth?.let { text to it }
+    }
+
     fun loadFormula(formula: String) {
         val text = SymbolCodec.decode(formula).take(8_000)
         edit(TextFieldValue(text, TextRange(text.length)))
@@ -115,7 +127,8 @@ class GraphViewModel : ViewModel() {
         // 同一个公式重新生成（例如 3D 拖完参数）时保留当前视角
         val sameFormula = mutableCanvas.value.displayed?.source == source
         val size = sampling
-        val initialView = Viewport(aspect = size.aspect)
+        val width = exampleView?.takeIf { it.first == source }?.second ?: 20.0
+        val initialView = Viewport(width = width, aspect = size.aspect)
         val id = ++nextGeneration
         mutableCanvas.update { it.copy(generation = Generation(id, classification.is3D), error = null) }
         generationJob = viewModelScope.launch {
@@ -168,6 +181,7 @@ class GraphViewModel : ViewModel() {
                 }
                 val view = initialView.copy(aspect = sampling.aspect)
                 if (!sameFormula) mutableCamera.value = Camera3D()
+                homeWidth = width
                 mutableCanvas.value = GraphCanvasState(displayed, viewport = view)
                 liveFormulas = (displayed as? DisplayedGraph.TwoD)?.graph?.formulas
                 if (sampling != size) requestSampling()
@@ -195,7 +209,7 @@ class GraphViewModel : ViewModel() {
     }
 
     fun reset2D() {
-        mutableCanvas.update { it.copy(viewport = Viewport(aspect = sampling.aspect)) }
+        mutableCanvas.update { it.copy(viewport = Viewport(width = homeWidth, aspect = sampling.aspect)) }
         requestSampling()
     }
 

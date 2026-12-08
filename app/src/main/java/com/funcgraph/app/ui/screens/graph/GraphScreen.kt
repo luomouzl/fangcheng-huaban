@@ -252,37 +252,13 @@ private fun GraphHeader(model: GraphViewModel) {
         }
     }
     if (examples) {
-        ModalBottomSheet(onDismissRequest = { examples = false }) {
-            Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 30.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(stringResource(R.string.examples), style = MaterialTheme.typography.titleLarge)
-                Text(stringResource(R.string.graph_examples_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                for ((category, formulas) in exampleFormulas()) key(category) {
-                    Text(stringResource(category), style = MaterialTheme.typography.titleMedium)
-                    ExampleChips(formulas) {
-                        model.loadFormula(it)
-                        examples = false
-                    }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ExampleChips(formulas: List<String>, onPick: (String) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (formula in formulas) key(formula) {
-            Text(
-                formula,
-                Modifier.clip(PillShape).background(MaterialTheme.colorScheme.surfaceVariant)
-                    .clickable { onPick(formula) }.padding(horizontal = 14.dp, vertical = 9.dp),
-                style = MaterialTheme.typography.bodyLarge.merge(FormulaStyle)
-            )
-        }
+        ExampleSheet(
+            onPick = { example ->
+                model.loadExample(example)
+                examples = false
+            },
+            onDismiss = { examples = false }
+        )
     }
 }
 
@@ -456,15 +432,6 @@ private fun GraphControls(
         Text(stringResource(R.string.graph_help), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
-
-private fun exampleFormulas() = listOf(
-    R.string.example_linear to listOf("y=kx+b", "y=2x+1; y=−x+4", "y=−x+3; x=2"),
-    R.string.example_quadratic to listOf("y=x²−2x−3", "y=a(x−h)²+k", "y=−x²+4; y=x"),
-    R.string.example_trig to listOf("y=sin x; y=cos x", "y=a·sin(b·x)", "y=tan x"),
-    R.string.example_ellipse to listOf("x²+y²=4", "x²/9+y²/4=1", "(x−a)²+(y−b)²=4"),
-    R.string.example_surface to listOf("sin(x)cos(y)", "z=x²−y²", "z=√(25−x²−y²)"),
-    R.string.example_sphere to listOf("x²+y²+z²=9", "x²+y²/2+z²/3=4")
-)
 
 @Composable
 private fun GraphPanel(
