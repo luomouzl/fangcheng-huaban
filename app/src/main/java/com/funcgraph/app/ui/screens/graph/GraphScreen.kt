@@ -389,7 +389,8 @@ private fun GraphControls(
 
     // 关键点列表：和画布上的圆点联动
     val twoD = canvas.displayed as? DisplayedGraph.TwoD
-    if (twoD != null && canvas.generation == null) {
+    // 只有 y=f(x) 类函数才找关键点；爱心、圆这类隐函数曲线不显示这张卡片，免得误以为出错
+    if (twoD != null && canvas.generation == null && twoD.graph.formulas.any { it.kind == PlotKind.FUNCTION_2D }) {
         val points = twoD.graph.keyPoints
         val names2 = keyPointNames()
         val colors = curveColors
