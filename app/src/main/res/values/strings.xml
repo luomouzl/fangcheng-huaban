@@ -95,7 +95,7 @@
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
     <string name="about">关于</string>
-    <string name="about_app">方程画板 · 1.1.0</string>
+    <string name="about_app">方程画板 · 1.1.1</string>
     <string name="about_description">为中学生设计的方程可视化工具。公式解析、计算与绘图均在设备上完成。</string>
     <string name="kp_root">零点</string>
     <string name="kp_max">最高点</string>

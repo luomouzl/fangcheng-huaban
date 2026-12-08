@@ -36,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -49,6 +51,8 @@ import androidx.compose.ui.unit.sp
 import com.funcgraph.app.R
 import com.funcgraph.app.ui.theme.ButtonShape
 import com.funcgraph.app.ui.theme.FormulaStyle
+import com.funcgraph.app.ui.theme.Grape
+import com.funcgraph.app.ui.theme.Pink
 import com.funcgraph.app.ui.theme.PillShape
 
 /** 键的种类决定配色：数字=浅紫灰，变量/参数=葡萄紫浅底，函数/符号=薄荷浅底，操作=蜜桃浅底。 */
@@ -185,8 +189,13 @@ private fun PadIcon(icon: ImageVector, description: String, onClick: () -> Unit)
 private fun PadButton(padKey: PadKey, lowPerformance: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     if (padKey.kind == PadKind.GENERATE) {
-        GradientButton(onClick, modifier.height(44.dp), lowPerformance = lowPerformance, shape = ButtonShape) {
-            Text(padKey.label, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+        // 键盘格子很窄，不用带内边距的 GradientButton，直接画渐变底
+        Box(
+            modifier.height(44.dp).clip(ButtonShape).background(Brush.horizontalGradient(listOf(Grape, Pink)))
+                .clickable(role = Role.Button, onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(padKey.label, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, softWrap = false)
         }
         return
     }

@@ -28,6 +28,7 @@ import com.funcgraph.app.ui.components.insertFormulaText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -119,6 +120,7 @@ class GraphViewModel : ViewModel() {
         mutableCanvas.update { it.copy(generation = Generation(id, classification.is3D), error = null) }
         generationJob = viewModelScope.launch {
             try {
+                val started = System.currentTimeMillis()
                 val displayed = withContext(Dispatchers.Default) {
                     val context = coroutineContext
                     val plottable = classification.formulas.filter { it.kind != PlotKind.CALCULATION }
@@ -137,12 +139,31 @@ class GraphViewModel : ViewModel() {
                             mutableCanvas.update { current ->
                                 val loading = current.generation
                                 if (loading == null || loading.id != id) current
-                                else current.copy(generation = loading.copy(progress = maxOf(loading.progress, percent)))
+                                else {
+                                    // 进度不超过「已用时间 / 0.9 秒」，保证和加载动画的最短时长同步、只增不减
+                                    val cap = if (lowPerformance || sameFormula) 100 else ((System.currentTimeMillis() - started) * 100 / 900).toInt()
+                                    current.copy(generation = loading.copy(progress = maxOf(loading.progress, minOf(percent, cap))))
+                                }
                             }
                         }
                         DisplayedGraph.ThreeD(source, mesh, plottable.size > formulas.size)
                     } else {
                         DisplayedGraph.TwoD(source, sample(formulas, initialView, size) { context.ensureActive() })
+                    }
+                }
+                // 3D 算得太快时，可爱的加载动画会一闪而过；至少展示 0.9 秒（省电模式不等）
+                if (classification.is3D && !lowPerformance && !sameFormula) {
+                    // 进度条在剩余时间里平滑走到 100%，不会卡在 100% 干等
+                    while (true) {
+                        val elapsed = System.currentTimeMillis() - started
+                        if (elapsed >= 900) break
+                        val shown = (elapsed * 100 / 900).toInt()
+                        mutableCanvas.update { current ->
+                            val loading = current.generation
+                            if (loading == null || loading.id != id) current
+                            else current.copy(generation = loading.copy(progress = maxOf(loading.progress, shown.coerceAtMost(99))))
+                        }
+                        delay(45)
                     }
                 }
                 val view = initialView.copy(aspect = sampling.aspect)
