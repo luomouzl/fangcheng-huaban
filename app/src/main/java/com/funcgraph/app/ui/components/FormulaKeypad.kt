@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.funcgraph.app.R
@@ -130,7 +131,8 @@ fun FormulaKeypad(
     onSystemKeyboard: () -> Unit,
     onHide: () -> Unit,
     lowPerformance: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    keyHeight: Dp = 44.dp
 ) {
     var functions by rememberSaveable { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
@@ -150,7 +152,7 @@ fun FormulaKeypad(
         for ((row, keys) in (if (functions) functionPad else basicPad).withIndex()) key(functions, row) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for ((column, padKey) in keys.withIndex()) key(column) {
-                    PadButton(padKey, lowPerformance, Modifier.weight(1f)) {
+                    PadButton(padKey, lowPerformance, Modifier.weight(1f), keyHeight) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onKey(padKey)
                     }
@@ -186,12 +188,12 @@ private fun PadIcon(icon: ImageVector, description: String, onClick: () -> Unit)
 }
 
 @Composable
-private fun PadButton(padKey: PadKey, lowPerformance: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun PadButton(padKey: PadKey, lowPerformance: Boolean, modifier: Modifier, keyHeight: Dp, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     if (padKey.kind == PadKind.GENERATE) {
         // 键盘格子很窄，不用带内边距的 GradientButton，直接画渐变底
         Box(
-            modifier.height(44.dp).clip(ButtonShape).background(Brush.horizontalGradient(listOf(Grape, Pink)))
+            modifier.height(keyHeight).clip(ButtonShape).background(Brush.horizontalGradient(listOf(Grape, Pink)))
                 .clickable(role = Role.Button, onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
@@ -211,7 +213,7 @@ private fun PadButton(padKey: PadKey, lowPerformance: Boolean, modifier: Modifie
         else -> scheme.secondaryContainer to scheme.onSecondaryContainer
     }
     Box(
-        modifier.height(44.dp).scale(scale).clip(ButtonShape).background(if (pressed) foreground.copy(alpha = 0.18f) else background)
+        modifier.height(keyHeight).scale(scale).clip(ButtonShape).background(if (pressed) foreground.copy(alpha = 0.18f) else background)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {

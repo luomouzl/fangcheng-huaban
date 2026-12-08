@@ -173,7 +173,9 @@ fun GraphScreen(
             },
             onHide = { focus.clearFocus() },
             lowPerformance = settings.lowPerformance,
-            modifier = modifier
+            modifier = modifier,
+            // 横屏手机高度很小，按键调矮，给输入框留出位置
+            keyHeight = if (LocalConfiguration.current.screenHeightDp < 520) 34.dp else 44.dp
         )
     }
     val panel: @Composable (Boolean, Modifier) -> Unit = { full, modifier ->
